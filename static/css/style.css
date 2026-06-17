@@ -53,6 +53,43 @@
     --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Light Theme Variables Override */
+body.light-theme {
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --bg-surface: #e2e8f0;
+    --bg-surface-hover: #cbd5e1;
+    
+    --border-color: #cbd5e1;
+    --border-hover: #94a3b8;
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    
+    --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.04);
+    
+    --cat-feature-bg: rgba(37, 99, 235, 0.08);
+    --cat-feature-text: #1d4ed8;
+    --cat-feature-border: rgba(37, 99, 235, 0.2);
+    
+    --cat-announcement-bg: rgba(5, 150, 105, 0.08);
+    --cat-announcement-text: #047857;
+    --cat-announcement-border: rgba(5, 150, 105, 0.2);
+    
+    --cat-issue-bg: rgba(217, 119, 6, 0.08);
+    --cat-issue-text: #b45309;
+    --cat-issue-border: rgba(217, 119, 6, 0.2);
+    
+    --cat-deprecation-bg: rgba(220, 38, 38, 0.08);
+    --cat-deprecation-text: #b91c1c;
+    --cat-deprecation-border: rgba(220, 38, 38, 0.2);
+    
+    --cat-update-bg: rgba(124, 58, 237, 0.08);
+    --cat-update-text: #6d28d9;
+    --cat-update-border: rgba(124, 58, 237, 0.2);
+}
+
 /* Reset and Base Styles */
 * {
     box-sizing: border-box;
@@ -253,6 +290,32 @@ body {
 .btn-secondary:hover {
     background-color: var(--bg-surface-hover);
     border-color: var(--border-hover);
+}
+
+/* Theme Toggle Button */
+.btn-theme-toggle {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.btn-theme-toggle:hover {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+}
+
+.btn-theme-toggle svg {
+    width: 20px;
+    height: 20px;
 }
 
 .btn-refresh svg {
@@ -541,6 +604,37 @@ body {
 }
 
 .btn-tweet-action svg {
+    width: 14px;
+    height: 14px;
+}
+
+.note-actions-right {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-copy-action {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    font-size: 0.8rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-full);
+}
+
+.btn-copy-action:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+}
+
+.btn-copy-action.copied {
+    background-color: var(--cat-announcement-bg);
+    color: var(--cat-announcement-text);
+    border-color: var(--cat-announcement-border);
+}
+
+.btn-copy-action svg {
     width: 14px;
     height: 14px;
 }

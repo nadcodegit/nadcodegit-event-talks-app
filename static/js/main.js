@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const errorState = document.getElementById('errorState');
     const errorMessage = document.getElementById('errorMessage');
     const retryBtn = document.getElementById('retryBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
 
     // Tweet Modal Elements
     const tweetModal = document.getElementById('tweetModal');
@@ -184,14 +186,52 @@ document.addEventListener('DOMContentLoaded', () => {
                             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>
                         </svg>
                     </a>
-                    <button class="btn btn-tweet-action" aria-label="Tweet this update">
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                        </svg>
-                        <span>Tweet Update</span>
-                    </button>
+                    <div class="note-actions-right">
+                        <button class="btn btn-copy-action" aria-label="Copy to clipboard" title="Copy update to clipboard">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                            <span>Copy</span>
+                        </button>
+                        <button class="btn btn-tweet-action" aria-label="Tweet this update">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                            <span>Tweet</span>
+                        </button>
+                    </div>
                 </div>
             `;
+
+            // Setup copy button event
+            const copyBtn = card.querySelector('.btn-copy-action');
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard.writeText(note.plain_text)
+                    .then(() => {
+                        copyBtn.classList.add('copied');
+                        copyBtn.innerHTML = `
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                            <span>Copied!</span>
+                        `;
+                        showToast('Copied update to clipboard!', 'success');
+                        
+                        setTimeout(() => {
+                            copyBtn.classList.remove('copied');
+                            copyBtn.innerHTML = `
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                </svg>
+                                <span>Copy</span>
+                            `;
+                        }, 2000);
+                    })
+                    .catch(err => {
+                        console.error('Failed to copy: ', err);
+                        showToast('Failed to copy text.', 'error');
+                    });
+            });
 
             // Setup tweet button event
             card.querySelector('.btn-tweet-action').addEventListener('click', () => {
@@ -354,6 +394,104 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('Redirected to X to publish your tweet!', 'success');
     });
 
-    // Initial Fetch
+    // Theme Toggle Functionality
+    const sunIcon = themeToggleBtn.querySelector('.sun-icon');
+    const moonIcon = themeToggleBtn.querySelector('.moon-icon');
+
+    function initTheme() {
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.body.classList.add('light-theme');
+            sunIcon.classList.add('hidden');
+            moonIcon.classList.remove('hidden');
+        } else {
+            document.body.classList.remove('light-theme');
+            sunIcon.classList.remove('hidden');
+            moonIcon.classList.add('hidden');
+        }
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+        const isLightTheme = document.body.classList.toggle('light-theme');
+        localStorage.setItem('theme', isLightTheme ? 'light' : 'dark');
+        
+        if (isLightTheme) {
+            sunIcon.classList.add('hidden');
+            moonIcon.classList.remove('hidden');
+            showToast('Swapped to Light Theme!', 'success');
+        } else {
+            sunIcon.classList.remove('hidden');
+            moonIcon.classList.add('hidden');
+            showToast('Swapped to Dark Theme!', 'success');
+        }
+    });
+
+    // CSV Export Functionality
+    exportCsvBtn.addEventListener('click', () => {
+        // Collect currently active notes (matching active search & category filters)
+        const activeNotes = allNotes.filter(note => {
+            const matchesCategory = activeCategory === 'all' || 
+                note.category.toLowerCase() === activeCategory.toLowerCase();
+            
+            const matchesSearch = !searchQuery || 
+                note.date.toLowerCase().includes(searchQuery) ||
+                note.category.toLowerCase().includes(searchQuery) ||
+                note.plain_text.toLowerCase().includes(searchQuery) ||
+                note.content_html.toLowerCase().includes(searchQuery);
+
+            return matchesCategory && matchesSearch;
+        });
+
+        if (activeNotes.length === 0) {
+            showToast('No notes available to export.', 'error');
+            return;
+        }
+
+        exportToCSV(activeNotes);
+    });
+
+    function exportToCSV(notes) {
+        const headers = ['Date', 'Category', 'Link', 'Content'];
+        const rows = notes.map(note => [
+            note.date,
+            note.category,
+            note.link,
+            note.plain_text
+        ]);
+        
+        const escapeCSVValue = (val) => {
+            if (val === undefined || val === null) return '';
+            let stringVal = String(val);
+            stringVal = stringVal.replace(/"/g, '""'); // Escape double quotes
+            if (stringVal.includes(',') || stringVal.includes('"') || stringVal.includes('\n') || stringVal.includes('\r')) {
+                return `"${stringVal}"`; // Wrap in quotes
+            }
+            return stringVal;
+        };
+
+        const csvContent = [
+            headers.map(escapeCSVValue).join(','),
+            ...rows.map(row => row.map(escapeCSVValue).join(','))
+        ].join('\n');
+
+        try {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `bigquery_release_notes_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Exported ${notes.length} items to CSV!`, 'success');
+        } catch (error) {
+            console.error('CSV export failed:', error);
+            showToast('Failed to export CSV.', 'error');
+        }
+    }
+
+    // Initial Fetch & Theme Load
+    initTheme();
     fetchReleaseNotes(false);
 });
